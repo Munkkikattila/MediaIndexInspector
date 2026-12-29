@@ -54,6 +54,40 @@ public class MainActivity extends Activity {
         folderButton.setOnClickListener(v -> chooseFolder());
         scanButton = new Button(this); scanButton.setText("2. Scan and compare"); scanButton.setEnabled(false); root.addView(scanButton);
         scanButton.setOnClickListener(v -> requestAndScan());
+        Button allScanButton = new Button(this);
+allScanButton.setText("3. Scan all storage (Android 9)");
+root.addView(allScanButton);
+
+allScanButton.setOnClickListener(v -> {
+    if (Build.VERSION.SDK_INT != 28) {
+        status.setText("Automatic full-storage scan currently supports Android 9.");
+        return;
+    }
+
+    if (!hasPermissions()) {
+        status.setText("Grant storage permission using the folder scan first.");
+        requestPermissions(permissions(), ASK_PERMISSIONS);
+        return;
+    }
+
+    allScanButton.setEnabled(false);
+    scanButton.setEnabled(false);
+    status.setText("Scanning all storage. This may take several minutes...");
+    output.setText("");
+
+    worker.execute(() -> {
+        final String result = GlobalMediaScanner.scan(this);
+
+        main.post(() -> {
+            report.setLength(0);
+            report.append(result);
+            output.setText(result);
+            status.setText("Full storage scan finished");
+            allScanButton.setEnabled(true);
+            scanButton.setEnabled(folderUri != null);
+        });
+    });
+});
         Button share = new Button(this); share.setText("Share report"); root.addView(share);
         share.setOnClickListener(v -> {
             Intent send = new Intent(Intent.ACTION_SEND); send.setType("text/plain");
