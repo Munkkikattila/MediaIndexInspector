@@ -1,6 +1,6 @@
 # Media Index Inspector
 
-Android 10+ read-only Android app to compare physical files in a selected folder against Android MediaStore Images and Video tables.
+Android 9+ read-only Android app to compare physical files in a selected folder against Android MediaStore Images and Video tables.
 
 ## Build
 1. Open this folder in Android Studio (with Android SDK 35 and JDK 17 installed).
@@ -18,3 +18,5 @@ Android 10+ read-only Android app to compare physical files in a selected folder
 - Android 14+ requires full media access, not partial selected-photo access.
 - Subfolders are not scanned.
 - No files are changed.
+
+Android 9 uses MediaStore DATA absolute paths; Android 10+ uses RELATIVE_PATH.

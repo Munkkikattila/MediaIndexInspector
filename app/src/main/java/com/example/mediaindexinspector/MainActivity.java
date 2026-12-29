@@ -116,14 +116,25 @@ public class MainActivity extends Activity {
     private static String key(String name) { return name.toLowerCase(Locale.ROOT); }
     private Set<String> indexedNames(Uri collection, String path) {
         Set<String> found = new HashSet<>();
-        String[] columns = { MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.RELATIVE_PATH };
+        boolean legacy = Build.VERSION.SDK_INT < 29;
+        String[] columns = legacy
+            ? new String[] { MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.DATA }
+            : new String[] { MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.RELATIVE_PATH };
         try (Cursor c = getContentResolver().query(collection, columns, null, null, null)) {
             if (c == null) throw new IllegalStateException("MediaStore query returned null");
             int nameCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME);
-            int pathCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.RELATIVE_PATH);
+            int pathCol = c.getColumnIndexOrThrow(legacy ? MediaStore.MediaColumns.DATA : MediaStore.MediaColumns.RELATIVE_PATH);
             while (c.moveToNext()) {
-                String rel = c.getString(pathCol), name = c.getString(nameCol);
-                if (rel != null && name != null && rel.equalsIgnoreCase(path)) found.add(key(name));
+                String location = c.getString(pathCol), name = c.getString(nameCol);
+                if (location == null || name == null) continue;
+                if (legacy) {
+                    // Android 9 stores absolute paths, e.g. /storage/emulated/0/DCIM/Camera/IMG.jpg.
+                    String normalized = location.replace('\\', '/').toLowerCase(Locale.ROOT);
+                    String suffix = "/" + path.toLowerCase(Locale.ROOT) + name.toLowerCase(Locale.ROOT);
+                    if (normalized.endsWith(suffix)) found.add(key(name));
+                } else if (location.equalsIgnoreCase(path)) {
+                    found.add(key(name));
+                }
             }
         }
         return found;
